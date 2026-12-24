@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Bass practice</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="songs" aria-label="Songs"></nav>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <p id="info"></p>
+  </header>
+  <div id="tab" aria-label="Bass tab"></div>
+</main>
+<footer>
+  <p id="message" role="status" hidden></p>
+  <div class="seek">
+    <span id="now">0:00</span>
+    <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Position in song">
+    <span id="length">0:00</span>
+  </div>
+  <div class="controls">
+    <div class="transport">
+      <button id="back" aria-label="Back one bar">&#8249;</button>
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d="M7 4v16l13-8z"/></svg></button>
+      <button id="next" aria-label="Forward one bar">&#8250;</button>
+    </div>
+    <div class="versions" role="group" aria-label="Version">
+      <button data-version="drums">Bass + drums</button>
+      <button data-version="bass">Bass only</button>
+    </div>
+    <div class="speed" role="group" aria-label="Speed">
+      <button id="slower" aria-label="Slower">&minus;</button>
+      <output id="speed">100%</output>
+      <button id="faster" aria-label="Faster">+</button>
+    </div>
+    <button id="loop" aria-pressed="false">Loop</button>
+  </div>
+</footer>
+<script src="tabs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
