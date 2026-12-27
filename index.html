@@ -7,7 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Bass practice</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<!-- Raise the ?v= numbers when these files change, so browsers fetch the new ones. -->
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <nav id="songs" aria-label="Songs"></nav>
@@ -37,6 +38,7 @@
       <button id="next" aria-label="Forward one bar">&#8250;</button>
     </div>
     <div class="versions choice" role="group" aria-label="Version">
+      <button data-version="full">Full mix</button>
       <button data-version="drums">Bass + drums</button>
       <button data-version="bass">Bass only</button>
     </div>
@@ -48,8 +50,8 @@
     <button id="loop" aria-pressed="false">Loop</button>
   </div>
 </footer>
-<script src="tabs.js"></script>
-<script src="chords.js"></script>
-<script src="app.js"></script>
+<script src="tabs.js?v=3"></script>
+<script src="chords.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

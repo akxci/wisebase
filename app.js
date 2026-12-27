@@ -19,7 +19,7 @@ const $ = (id) => document.getElementById(id);
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const players = {};
-for (const version of ['drums', 'bass']) {
+for (const version of ['full', 'drums', 'bass']) {
   const audio = new Audio();
   audio.preload = 'metadata';
   audio.preservesPitch = true;
@@ -27,7 +27,7 @@ for (const version of ['drums', 'bass']) {
 }
 
 let song = SONGS[0];
-let version = 'drums';
+let version = 'full';
 let part = 'bass';     // which tab is showing, 'bass' or 'guitar'
 let speed = 1;
 let playing = false;
@@ -433,7 +433,7 @@ document.addEventListener('keydown', (e) => {
     ' ': togglePlay,
     ArrowLeft: () => moveBars(-1), ArrowRight: () => moveBars(1),
     ArrowUp: () => setSpeed(speed + 0.05), ArrowDown: () => setSpeed(speed - 0.05),
-    1: () => setVersion('drums'), 2: () => setVersion('bass'),
+    1: () => setVersion('full'), 2: () => setVersion('drums'), 3: () => setVersion('bass'),
     b: () => setPart('bass'), g: () => setPart('guitar'),
     l: toggleLoop, L: toggleLoop,
   };
@@ -446,5 +446,5 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('bass-practice')) || {}; } catch { /* storage is off */ }
 if (location.hash === '#guitar' || saved.part === 'guitar') part = 'guitar';
 setSong(SONGS.find((s) => s.id === saved.song) || SONGS[0]);
-setVersion(players[saved.version] ? saved.version : 'drums');
+setVersion(players[saved.version] ? saved.version : 'full');
 requestAnimationFrame(frame);
