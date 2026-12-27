@@ -5,7 +5,7 @@
 const SONGS = [
   { id: 'communion', title: 'Communion', bpm: 125, start: -0.94 },
   { id: 'done-enough', title: 'Done Enough', bpm: 125, start: -0.87 },
-  { id: 'glass-house', title: 'Glass House', bpm: 127, start: -1.38 },
+  { id: 'glass-house', title: 'Glass House', bpm: 127, start: -1.22 },
   { id: 'his-imperial-majesty', title: 'His Imperial Majesty', bpm: 138, start: -0.6 },
   { id: 'main-line', title: 'Main Line', bpm: 116, start: -1.3 },
   { id: 'natural', title: 'Natural', bpm: 120, start: -1.26 },
@@ -28,6 +28,7 @@ for (const version of ['drums', 'bass']) {
 
 let song = SONGS[0];
 let version = 'drums';
+let part = 'bass';     // which tab is showing, 'bass' or 'guitar'
 let speed = 1;
 let playing = false;
 let position = 0;      // seconds; the truth while a file is still loading
@@ -37,6 +38,7 @@ let loop = null;       // { first, last } cells
 let picking = null;    // null, 'first' or 'last' while choosing a loop
 let dragging = false;
 
+const tabText = () => (part === 'guitar' ? window.CHORDS : window.TABS)[song.id];
 const audio = () => players[version];
 const barLength = () => 240 / song.bpm;
 const barTime = (bar) => Math.max(0, song.start + (bar - 1) * barLength());
@@ -59,13 +61,18 @@ function parseTab(text) {
     const marked = /play these (\d+) bars x(\d+)/.exec(lines[i]);
     if (marked) repeat = { every: Number(marked[1]), times: Number(marked[2]), end: bar + Number(marked[1]) };
     else if (bar >= repeat.end) repeat = { every: 0, times: 1, end: 0 };
-    if (/no bass/.test(lines[i])) {
+    const silent = /: (no \w+)/.exec(lines[i]);
+    if (silent) {
       const end = Number(heading[3] || bar);
-      found.push({ bar, span: end - bar + 1, repeat, rest: true });
+      found.push({ bar, span: end - bar + 1, repeat, rest: silent[1] });
       continue;
     }
-    const count = lines[i + 1];
-    const strings = lines.slice(i + 2, i + 7);
+    // Guitar tabs have a line of chord names above the count.
+    const top = /^ +1 /.test(lines[i + 1]) ? i + 1 : i + 2;
+    const names = top > i + 1 ? lines[i + 1] : '';
+    const count = lines[top];
+    const strings = [];
+    for (let k = top + 1; /^\w \|/.test(lines[k] || ''); k++) strings.push(lines[k]);
     const parts = strings.map((s) => s.slice(3).replace(/\|\s*$/, '').split('|'));
     let column = 3;
     parts[0].forEach((part, n) => {
@@ -74,6 +81,7 @@ function parseTab(text) {
         bar: bar + n, span: 1, repeat, unsure,
         width: part.length,
         count: count.slice(column, column + part.length),
+        chords: names && names.slice(column, column + part.length).padEnd(part.length),
         strings: parts.map((p, s) => strings[s][0] + '|' + p[n]),
       });
       column += part.length + 1;
@@ -83,7 +91,7 @@ function parseTab(text) {
 }
 
 function drawTab() {
-  cells = parseTab(window.TABS[song.id]);
+  cells = parseTab(tabText());
   $('tab').replaceChildren(...cells.map((cell) => {
     const el = document.createElement('div');
     el.className = cell.rest ? 'bar rest' : 'bar';
@@ -92,7 +100,7 @@ function drawTab() {
     cell.label = document.createElement('b');
     el.append(cell.label);
     if (cell.rest) {
-      cell.name = cell.span > 1 ? `Bars ${cell.bar}–${cell.bar + cell.span - 1}: no bass` : `Bar ${cell.bar}: no bass`;
+      cell.name = cell.span > 1 ? `Bars ${cell.bar}–${cell.bar + cell.span - 1}: ${cell.rest}` : `Bar ${cell.bar}: ${cell.rest}`;
     } else {
       cell.name = `Bar ${cell.bar}`;
       if (cell.repeat.times > 1) cell.name += `, played ${cell.repeat.times} times`;
@@ -101,6 +109,12 @@ function drawTab() {
       const count = document.createElement('span');
       count.className = 'count';
       count.textContent = '  ' + cell.count + '\n';
+      if (cell.chords) {
+        const chords = document.createElement('span');
+        chords.className = 'chords';
+        chords.textContent = `  ${cell.chords}\n`;
+        pre.append(chords);
+      }
       pre.append(count, cell.strings.join('\n'));
       el.append(pre);
       cell.pre = pre;
@@ -114,6 +128,37 @@ function drawTab() {
     return el;
   }));
   current = null;
+}
+
+// ---- Chord shapes ----
+
+// The guitar tab lists each chord as "Bbm  x 1 3 3 2 1", low string first.
+function drawShapes() {
+  const shapes = part === 'guitar' ? [...tabText().matchAll(/^  (\S+) +((?:(?:x|\d+) ){5}(?:x|\d+))$/gm)] : [];
+  $('shapes').replaceChildren(...shapes.map(([, name, frets]) => shapeDiagram(name, frets.split(' '))));
+  $('shapes').hidden = !shapes.length;
+}
+
+function shapeDiagram(name, frets) {
+  const played = frets.map((f) => (f === 'x' ? null : Number(f)));
+  const low = Math.min(...played.filter((f) => f !== null));
+  const x = (string) => 14 + string * 13;
+  const y = (fret) => 24 + (fret - low) * 16;
+  const lines = [];
+  for (let n = 0; n < 6; n++) lines.push(`M${x(n)} 16V80`);
+  for (let n = 0; n < 5; n++) lines.push(`M${x(0)} ${16 + n * 16}H${x(5)}`);
+  const first = played.indexOf(low);
+  const dots = played.map((f, n) => (f === null
+    ? `<text x="${x(n)}" y="11" text-anchor="middle">×</text>`
+    : f > low ? `<circle cx="${x(n)}" cy="${y(f)}" r="5"/>` : '')).join('');
+  const figure = document.createElement('figure');
+  const caption = document.createElement('figcaption');
+  caption.textContent = name;
+  figure.append(caption);
+  figure.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 106 84" role="img" aria-label="Frets, low string first: ${frets.join(' ')}">
+    <path d="${lines.join('')}"/><rect x="${x(first) - 5}" y="${y(low) - 5}" width="${x(5) - x(first) + 10}" height="10" rx="5"/>${dots}
+    <text x="86" y="${y(low) + 4}">fr ${low}</text></svg>`);
+  return figure;
 }
 
 // Which pass of a cell the bar number falls in, or -1.
@@ -278,15 +323,35 @@ function setSpeed(next) {
   $('speed').textContent = `${Math.round(speed * 100)}%`;
 }
 
+function showPart() {
+  loop = picking = null;
+  drawTab();
+  drawShapes();
+  showLoop();
+  const facts = part === 'guitar' ? /^(Rhythm|Same notes as the bass tab|Check by ear): .*/gm : /^Main notes: .*/gm;
+  $('info').textContent = `${song.bpm} BPM · ${tabText().match(facts).join('\n')}`;
+  $('tab').setAttribute('aria-label', part === 'guitar' ? 'Guitar chords' : 'Bass tab');
+  for (const b of document.querySelectorAll('[data-part]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.part === part));
+  }
+}
+
+// The address ends in #guitar in the guitar view, so that view can be shared.
+function setPart(next) {
+  if (next === part) return;
+  part = next;
+  history.replaceState(null, '', part === 'guitar' ? '#guitar' : location.pathname + location.search);
+  showPart();
+  showPosition();
+  remember();
+}
+
 function setSong(next) {
   pause();
   song = next;
   position = 0;
-  loop = picking = null;
-  drawTab();
-  showLoop();
+  showPart();
   $('title').textContent = song.title;
-  $('info').textContent = `${song.bpm} BPM · ${/Main notes: .*/.exec(window.TABS[song.id])[0]}`;
   for (const b of $('songs').children) {
     if (b.dataset.song === song.id) {
       b.setAttribute('aria-current', 'true');
@@ -306,7 +371,7 @@ function moveBars(n) {
 }
 
 function remember() {
-  try { localStorage.setItem('bass-practice', JSON.stringify({ song: song.id, version })); } catch { /* storage is off */ }
+  try { localStorage.setItem('bass-practice', JSON.stringify({ song: song.id, version, part })); } catch { /* storage is off */ }
 }
 
 function frame() {
@@ -348,6 +413,10 @@ for (const s of SONGS) {
 for (const b of document.querySelectorAll('[data-version]')) {
   b.addEventListener('click', () => setVersion(b.dataset.version));
 }
+for (const b of document.querySelectorAll('[data-part]')) {
+  b.addEventListener('click', () => setPart(b.dataset.part));
+}
+window.addEventListener('hashchange', () => setPart(location.hash === '#guitar' ? 'guitar' : 'bass'));
 const togglePlay = () => (playing ? pause() : play());
 $('play').addEventListener('click', togglePlay);
 $('back').addEventListener('click', () => moveBars(-1));
@@ -365,6 +434,7 @@ document.addEventListener('keydown', (e) => {
     ArrowLeft: () => moveBars(-1), ArrowRight: () => moveBars(1),
     ArrowUp: () => setSpeed(speed + 0.05), ArrowDown: () => setSpeed(speed - 0.05),
     1: () => setVersion('drums'), 2: () => setVersion('bass'),
+    b: () => setPart('bass'), g: () => setPart('guitar'),
     l: toggleLoop, L: toggleLoop,
   };
   if (!keys[e.key]) return;
@@ -374,6 +444,7 @@ document.addEventListener('keydown', (e) => {
 
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('bass-practice')) || {}; } catch { /* storage is off */ }
+if (location.hash === '#guitar' || saved.part === 'guitar') part = 'guitar';
 setSong(SONGS.find((s) => s.id === saved.song) || SONGS[0]);
 setVersion(players[saved.version] ? saved.version : 'drums');
 requestAnimationFrame(frame);

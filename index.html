@@ -14,8 +14,13 @@
 <main>
   <header>
     <h1 id="title"></h1>
+    <div class="choice" role="group" aria-label="Instrument">
+      <button data-part="bass">Bass</button>
+      <button data-part="guitar">Guitar</button>
+    </div>
     <p id="info"></p>
   </header>
+  <div id="shapes" aria-label="Chord shapes" hidden></div>
   <div id="tab" aria-label="Bass tab"></div>
 </main>
 <footer>
@@ -31,7 +36,7 @@
       <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d="M7 4v16l13-8z"/></svg></button>
       <button id="next" aria-label="Forward one bar">&#8250;</button>
     </div>
-    <div class="versions" role="group" aria-label="Version">
+    <div class="versions choice" role="group" aria-label="Version">
       <button data-version="drums">Bass + drums</button>
       <button data-version="bass">Bass only</button>
     </div>
@@ -44,6 +49,7 @@
   </div>
 </footer>
 <script src="tabs.js"></script>
+<script src="chords.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
